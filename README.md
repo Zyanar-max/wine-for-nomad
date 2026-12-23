@@ -16,6 +16,7 @@ Fixes for running the Windows version of **Nomad Sculpt** on Linux in **Bottles*
 | 4 | Ugly Windows-style Open/Import/Save/Export windows | Uses your desktop's own file chooser (GNOME/KDE) |
 | 5 | The interface is tiny on a 4K screen | Optional: sets Nomad's interface scale (`gui_scale`) |
 | 6 | No menu entry, `.nom` files show a blank page, a second Nomad freezes Bottles | Menu entry with Nomad's icon, `.nom` file icons, double-click opens them in Nomad, never a second Nomad |
+| 7 | A running Nomad shows the Bottles icon in the dock | Nomad's own icon in the dock |
 
 ## Requirements
 
@@ -45,6 +46,7 @@ Fixes for running the Windows version of **Nomad Sculpt** on Linux in **Bottles*
 
 - **Start Nomad from the app menu** (*Nomad Sculpt*), not twice from Bottles. Bottles (Flatpak) runs every launch in its own sandbox, and two Nomads on the same bottle break each other. The launcher (`~/.local/bin/wine-for-nomad`) only shows a notification if Nomad is already running, and it closes a dead Bottles sandbox of the bottle if one was left behind. Starting Nomad with the ▶ button in the Bottles window isn't protected.
 - Double-clicking a `.nom` file opens it in Nomad. If Nomad is already running, you get a notification instead: open the file from Nomad.
+- Own icon in the dock: GNOME shows a window from the Bottles Flatpak with a menu entry's icon only if the entry's file name starts with `com.usebottles.bottles.`; otherwise you see the Bottles icon. So the menu entries get that prefix (`com.usebottles.bottles.<old name>.desktop`; a pinned dock icon stays pinned, and the uninstall gives the old names back) and a `StartupWMClass=` line with the window's class. Wine names the window after the exe, in lower case: `nomad.exe`.
 - Leave your tablet mapped to the **whole desktop** (all monitors), which is the default on Linux. Nomad maps the pen to the whole desktop, like the Windows tablet drivers do.
 - To open files from other disks, add them in Bottles: *bottle → Settings → Drives*.
 - Don't turn on Wine debug logging (`WINEDEBUG=+wintab32`) for normal use: it makes the pen lag.
