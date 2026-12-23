@@ -16,6 +16,7 @@ Javítások a **Nomad Sculpt** Windows-os változatához, ha Linuxon **Bottles**
 | 4 | Csúnya, Windows-os Megnyitás/Importálás/Mentés/Exportálás ablakok | A saját asztalod (GNOME/KDE) fájlválasztója jön fel |
 | 5 | 4K monitoron apró a felület | Választható: beállítja a Nomad felületméretét (`gui_scale`) |
 | 6 | Nincs menübejegyzés, a `.nom` fájlok üres lapként látszanak, a második Nomad lefagyasztja a Bottlest | Menübejegyzés a Nomad ikonjával, `.nom` fájlikonok, dupla kattintásra megnyílnak a Nomadban, sosem indul második Nomad |
+| 7 | A futó Nomad a dokkon a Bottles ikonjával látszik | A Nomad saját ikonja látszik a dokkon |
 
 ## Ami kell
 
@@ -45,6 +46,7 @@ Javítások a **Nomad Sculpt** Windows-os változatához, ha Linuxon **Bottles**
 
 - **A Nomadot az alkalmazásmenüből indítsd** (*Nomad Sculpt*), ne kétszer a Bottlesből. A Bottles (Flatpak) minden indítást külön sandboxban futtat, és ugyanazon a bottle-ön két Nomad tönkreteszi egymást. Az indító (`~/.local/bin/wine-for-nomad`) csak értesítést dob, ha a Nomad már fut, és ha maradt egy halott Bottles-sandbox a bottle-ből, azt bezárja. A Bottles ablakában a ▶ gombbal indított Nomad nincs védve.
 - Egy `.nom` fájlra duplán kattintva megnyílik a Nomadban. Ha a Nomad már fut, értesítést kapsz helyette: ilyenkor a Nomadból nyisd meg.
+- Saját ikon a dokkon: a GNOME a Bottles Flatpakból jövő ablakot csak akkor mutatja egy menübejegyzés ikonjával, ha a bejegyzés fájlneve `com.usebottles.bottles.`-szal kezdődik, különben a Bottles ikonja látszik. Ezért a menübejegyzések ezt az előtagot kapják (`com.usebottles.bottles.<régi név>.desktop`; a dokkra rögzített ikon rögzítve marad, az eltávolítás pedig visszaadja a régi neveket), és egy `StartupWMClass=` sort az ablak nevével. A Wine az ablakot az exe nevéről nevezi el, kisbetűvel: `nomad.exe`.
 - A táblát hagyd az **egész asztalra** (minden monitorra) leképezve, ez az alapértelmezés Linuxon. A Nomad a tollat az egész asztalra képezi le, ahogy a Windows-os tábladriverek is.
 - Ha más lemezekről is akarsz fájlokat megnyitni, add hozzá őket a Bottlesben: *bottle → Beállítások → Meghajtók*.
 - Normál használatkor ne kapcsold be a Wine debug naplózást (`WINEDEBUG=+wintab32`), mert akadozni fog tőle a toll.

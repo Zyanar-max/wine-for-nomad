@@ -7,6 +7,7 @@
   4. Native GNOME/KDE file dialogs for Open/Import/Save/Export (zbfiledlg, from Wine for ZBrush)
   5. Optional: bigger interface (Nomad's gui_scale, e.g. for 4K)
   6. Menu entry with Nomad's icon, .nom file icons + double-click, never a second Nomad
+  7. A running Nomad shows its own icon in the dock, not Bottles'
 
 Usage: sh install.sh [--bottle NAME] [--gui-scale N] [--uninstall] [--yes]
 """
@@ -322,7 +323,7 @@ def install_desktop(root, bottle, bdir, state):
     program = find_program(os.path.join(bdir, 'bottle.yml'))
     if not program:
         warn('no Nomad program entry in Bottles, skipped (add Nomad.exe as a program in Bottles, then run again)')
-        return
+        return []
     try:
         png = exe_icon_png(os.path.join(bdir, *NOMAD_DIR, 'Nomad.exe'))   # Nomad's own app icon
     except (OSError, struct.error, StopIteration):
@@ -388,6 +389,7 @@ def install_desktop(root, bottle, bdir, state):
     if existing:
         if os.path.exists(own):
             os.unlink(own)
+        entries = existing
     else:
         with open(own, 'w') as f:
             f.write('[Desktop Entry]\nType=Application\nName=Nomad Sculpt\n'
@@ -395,17 +397,19 @@ def install_desktop(root, bottle, bdir, state):
                     f'Icon={icon}\nCategories=Graphics;3DGraphics;\nStartupNotify=true\n'
                     'StartupWMClass=nomad.exe\n')
         ok('menu entry "Nomad Sculpt" created (with Nomad\'s own icon)')
+        entries = [own]
 
     # double-click handler (hidden from the menu)
     with open(os.path.join(apps, TAG + '-open.desktop'), 'w') as f:
         f.write('[Desktop Entry]\nType=Application\nName=Nomad Sculpt\n'
                 f'Comment=Open in Nomad Sculpt ({bottle} bottle)\nExec={LAUNCHER} %f\n'
-                f'Icon={icon}\nNoDisplay=true\nStartupWMClass=nomad.exe\nMimeType={MIME};\n')
+                f'Icon={icon}\nNoDisplay=true\nMimeType={MIME};\n')
     subprocess.run(['update-desktop-database', apps], capture_output=True)
     subprocess.run(['xdg-mime', 'default', TAG + '-open.desktop', MIME], capture_output=True)
     ok('.nom files get Nomad\'s icon, double-click opens them in Nomad')
     ok('a second Nomad can\'t be started by accident (you get a notification instead)')
     say('       Files must be on a drive or folder the bottle can see.')
+    return entries
 
 
 def uninstall_desktop(state):
@@ -426,6 +430,126 @@ def uninstall_desktop(state):
     ok('menu entry, launcher, file icons and double-click handler removed')
 
 
+# ---- own icon in the dock ------------------------------------------------------------
+# GNOME shows a window under a menu entry's icon only if the entry's StartupWMClass is the window's
+# class and, for a window from the Bottles Flatpak sandbox, only if the entry's file name starts with
+# "com.usebottles.bottles." - otherwise the window counts as Bottles itself, with Bottles' icon.
+# The class: Proton-based runners (soda, GE, ...) call every window "steam_proton", or
+# "steam_app_<SteamAppId>" when that variable is set; plain Wine uses the exe name in lower case.
+
+FLATPAK_ID = 'com.usebottles.bottles'
+DOCK_WINEX11 = ('lib/wine/x86_64-unix/winex11.so', 'lib64/wine/x86_64-unix/winex11.so',
+           'files/lib/wine/x86_64-unix/winex11.so', 'files/lib64/wine/x86_64-unix/winex11.so')
+
+
+def proton_style(root, yml):
+    runner = os.path.join(root, 'runners', read_yaml_value(yml, 'Runner') or '-')
+    for f in DOCK_WINEX11:
+        try:
+            with open(os.path.join(runner, f), 'rb') as fh:
+                return b'steam_app_%s' in fh.read()
+        except OSError:
+            pass
+    return False
+
+
+def _env_block(text):
+    return re.search(r'^Environment_Variables:[ \t]*\n((?:[ \t]+\S.*\n)*)', text, re.M)
+
+
+def get_env_var(yml, key):
+    m = _env_block(open(yml, encoding='utf-8').read())
+    k = m and re.search(r'^[ \t]+%s:[ \t]*(.*)$' % re.escape(key), m.group(1), re.M)
+    return k.group(1).strip().strip('\'"') if k else None
+
+
+def set_env_var(yml, key, value):
+    """Sets (or with None removes) one of the bottle's environment variables in bottle.yml."""
+    text = open(yml, encoding='utf-8').read()
+    text = re.sub(r'^Environment_Variables:[ \t]*\{\}[ \t]*$', 'Environment_Variables:', text, count=1,
+                  flags=re.M)
+    m = _env_block(text)
+    if not m:
+        return False
+    block = re.sub(r'^[ \t]+%s:.*\n' % re.escape(key), '', m.group(1), flags=re.M)
+    if value is not None:
+        block += f'    {key}: {value}\n'
+    text = text[:m.start()] + 'Environment_Variables:' + ('\n' if block else ' {}\n') + block + text[m.end():]
+    open(yml, 'w', encoding='utf-8').write(text)
+    return True
+
+
+def window_class(root, yml, exe, app_id, state):
+    """Class of the program's windows; on a Proton-based runner it gets its own (SteamAppId)."""
+    if not proton_style(root, yml):
+        return os.path.basename(exe).lower()
+    cur = get_env_var(yml, 'SteamAppId')
+    if cur:
+        return 'steam_app_' + cur
+    if set_env_var(yml, 'SteamAppId', app_id):
+        state['steam_app_id'] = app_id
+        return 'steam_app_' + app_id
+    return 'steam_proton'
+
+
+def rename_favorite(old, new):
+    """Keeps a pinned dock icon when its menu entry gets a new file name."""
+    try:
+        r = subprocess.run(['gsettings', 'get', 'org.gnome.shell', 'favorite-apps'],
+                           capture_output=True, text=True)
+    except FileNotFoundError:
+        return
+    favs = re.findall(r"'([^']*)'", r.stdout) if r.returncode == 0 else []
+    if old not in favs:
+        return
+    out = []
+    for f in favs:
+        f = new if f == old else f
+        if f not in out:
+            out.append(f)
+    subprocess.run(['gsettings', 'set', 'org.gnome.shell', 'favorite-apps',
+                    '[' + ', '.join("'%s'" % f for f in out) + ']'], capture_output=True)
+
+
+def apply_dock(root, yml, exe, app_id, entries, state):
+    """Gives the program its own icon in the dock instead of Bottles'. Returns the window class."""
+    wm_class = window_class(root, yml, exe, app_id, state)
+    flatpak = '/.var/app/%s/' % FLATPAK_ID in root
+    renamed = state.setdefault('renamed', {})
+    for p in entries:
+        text = open(p, encoding='utf-8').read()
+        if re.search(r'^StartupWMClass=', text, re.M):
+            text = re.sub(r'^StartupWMClass=.*$', lambda _: 'StartupWMClass=' + wm_class, text, count=1,
+                          flags=re.M)
+        else:
+            text = re.sub(r'^(Exec=.*)$', lambda m: m.group(1) + '\nStartupWMClass=' + wm_class, text,
+                          count=1, flags=re.M)
+        d, f = os.path.split(p)
+        new = os.path.join(d, FLATPAK_ID + '.' + f) if flatpak and not f.startswith(FLATPAK_ID + '.') else p
+        open(new, 'w', encoding='utf-8').write(text)
+        if new != p:
+            os.unlink(p)
+            renamed[p] = new
+            rename_favorite(f, os.path.basename(new))
+    subprocess.run(['update-desktop-database', os.path.join(DATA, 'applications')], capture_output=True)
+    return wm_class
+
+
+def undo_dock_names(state):
+    """Gives renamed menu entries their old file names back (before a re-install and on uninstall)."""
+    for old, new in state.pop('renamed', {}).items():
+        if os.path.exists(new):
+            os.replace(new, old)
+            rename_favorite(os.path.basename(new), os.path.basename(old))
+
+
+def remove_dock(yml, state):
+    undo_dock_names(state)
+    app_id = state.pop('steam_app_id', None)
+    if app_id and get_env_var(yml, 'SteamAppId') == app_id:
+        set_env_var(yml, 'SteamAppId', None)
+
+
 # ---- install / uninstall --------------------------------------------------
 
 def install(root, bottle, gui_scale):
@@ -434,6 +558,7 @@ def install(root, bottle, gui_scale):
     sys32 = os.path.join(bdir, 'drive_c', 'windows', 'system32')
     state_path = os.path.join(bdir, STATE)
     state = json.load(open(state_path)) if os.path.exists(state_path) else {}
+    undo_dock_names(state)              # step 7 renames the menu entries again
 
     say('\n1-2. Pen (patched Wine runner)')
     runner = build_runner(root)
@@ -483,7 +608,14 @@ def install(root, bottle, gui_scale):
             ok(f'gui_scale = {gui_scale} (was {old if old is not None else "default"})')
 
     say('\n6. Menu entry, file icons and double-click')
-    install_desktop(root, bottle, bdir, state)
+    entries = install_desktop(root, bottle, bdir, state)
+
+    say('\n7. Nomad\'s own icon in the dock')
+    if entries:
+        wm_class = apply_dock(root, yml, 'Nomad.exe', 'nomad', entries, state)
+        ok(f'a running Nomad shows its own icon, not Bottles\' (window class {wm_class})')
+    else:
+        warn('no menu entry (see step 6), skipped')
 
     with open(state_path, 'w') as f:
         json.dump(state, f)
@@ -525,6 +657,7 @@ def uninstall(root, bottle):
                 with open(p, 'w', encoding='utf-8') as f:
                     json.dump(d, f, indent=4)
                 ok(f'{key} restored')
+    remove_dock(yml, state)
     uninstall_desktop(state)
     if os.path.exists(state_path):
         os.unlink(state_path)
