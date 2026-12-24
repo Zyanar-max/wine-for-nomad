@@ -24,7 +24,7 @@ Fixes for running the Windows version of **Nomad Sculpt** on Linux in **Bottles*
 - Runner **kron4ek-11.20-staging** installed in Bottles (*Preferences → Runners*).
   Use this one: on the soda runners, Nomad crashes on every mouse/pen event (missing `GetPointerInfoHistory`) and the login screen can't be used.
 - Nomad Sculpt for Windows installed in a bottle (tested: Nomad 2.13, environment *Application*)
-- An X11 desktop or XWayland. Tested on Rocky Linux 9 with GNOME on X11, Xencelabs tablet, two 4K monitors.
+- An X11 desktop or XWayland. Tested on Rocky Linux 9.8 (kernel 5.14.0-687.61.1) and 9.9 (kernel 5.14.0-741.28.1) with GNOME on X11, Xencelabs tablet, two 4K monitors.
 
 ## Install
 
