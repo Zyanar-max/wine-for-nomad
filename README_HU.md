@@ -24,7 +24,7 @@ Javítások a **Nomad Sculpt** Windows-os változatához, ha Linuxon **Bottles**
 - A Bottlesben telepített **kron4ek-11.20-staging** runner (*Beállítások → Runnerek*).
   Ezt használd: a soda runnereken a Nomad minden egér/toll mozdulatnál hibára fut (hiányzó `GetPointerInfoHistory`), és a bejelentkező képernyő használhatatlan.
 - A Nomad Sculpt Windows-os változata egy bottle-be telepítve (kipróbálva: Nomad 2.13, *Application* környezet)
-- X11 asztal vagy XWayland. Kipróbálva: Rocky Linux 9, GNOME X11-en, Xencelabs tábla, két 4K monitor.
+- X11 asztal vagy XWayland. Kipróbálva: Rocky Linux 9.8 (kernel 5.14.0-687.61.1) és 9.9 (kernel 5.14.0-741.28.1), GNOME X11-en, Xencelabs tábla, két 4K monitor.
 
 ## Telepítés
 
