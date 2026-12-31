@@ -2,6 +2,11 @@
 
 Fixes for running the Windows version of **Nomad Sculpt** on Linux in **Bottles**, with a pen tablet. Install Nomad in a bottle, run one script, and you're done.
 
+> [!IMPORTANT]
+> **You need your own valid Nomad Sculpt license.** Nomad Sculpt is not included; you install it yourself with its original installer.
+>
+> This is an unofficial project, not made, endorsed or supported by the developer of Nomad Sculpt. It only fixes the Wine side: it doesn't change Nomad Sculpt's program files (only its settings, such as `use_wintab`), and it doesn't bypass licensing. Cracked copies are not supported.
+
 > **I made this for my own setup and I'm sharing it as is. There's no support, so please don't contact me about it.** If it doesn't work on your system, `sh install.sh --uninstall` puts everything back. Use it at your own risk.
 >
 > Vibe-coded with [Claude](https://claude.com/claude-code) (Claude Code): the Wine bugs were tracked down and patched in conversation with Claude. The file dialog comes from [Wine for ZBrush](https://github.com/Zyanar-max/wine-for-zbrush).

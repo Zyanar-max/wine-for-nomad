@@ -2,6 +2,11 @@
 
 Javítások a **Nomad Sculpt** Windows-os változatához, ha Linuxon **Bottles**-ben, rajztáblával használod. Telepítsd a Nomadot egy bottle-be, futtass le egy scriptet, és kész.
 
+> [!IMPORTANT]
+> **Saját, érvényes Nomad Sculpt-licenc kell hozzá.** A Nomad Sculpt nincs a csomagban, az eredeti telepítőjével te telepíted.
+>
+> Ez egy nem hivatalos projekt, a Nomad Sculpt fejlesztője nem készítette, nem hagyta jóvá és nem támogatja. Csak a Wine oldalát javítja: a Nomad Sculpt programfájljait nem módosítja (csak a beállításait, pl. `use_wintab`), és a licencelést nem kerüli meg. Crackelt példányt nem támogat.
+
 > **A saját gépemre készítettem, és úgy osztom meg, ahogy van. Támogatás nincs, kérlek, ne keress meg miatta.** Ha nálad nem működik, a `sh install.sh --uninstall` mindent visszaállít. Mindenki a saját felelősségére használja.
 >
 > Vibe-coded with [Claude](https://claude.com/claude-code) (Claude Code): a Wine-hibákat Claude-dal közösen kerestük meg és javítottuk ki. A fájlpárbeszéd a [Wine for ZBrush](https://github.com/Zyanar-max/wine-for-zbrush) csomagból jön.
